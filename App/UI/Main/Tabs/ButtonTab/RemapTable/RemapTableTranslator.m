@@ -273,6 +273,39 @@ static NSArray *getOneShotEffectsTable(NSDictionary *rowDict) {
         },
         separatorEffectsTableEntry(),
         @{
+            @"ui": MFLocalizedString(@"effect.hold-command", @"The label for the action that holds the Command (⌘) modifier key down while the mouse button is held down."),
+            @"tool": MFLocalizedString(@"effect.hold-command.hint", @""),
+            @"dict": @{
+              kMFActionDictKeyType: kMFActionDictTypeModifier,
+              kMFActionDictKeyModifierVariantModifierFlags: @(kCGEventFlagMaskCommand),
+            }
+        },
+        @{
+            @"ui": MFLocalizedString(@"effect.hold-option", @"The label for the action that holds the Option (⌥) modifier key down while the mouse button is held down."),
+            @"tool": MFLocalizedString(@"effect.hold-option.hint", @""),
+            @"dict": @{
+              kMFActionDictKeyType: kMFActionDictTypeModifier,
+              kMFActionDictKeyModifierVariantModifierFlags: @(kCGEventFlagMaskAlternate),
+            }
+        },
+        @{
+            @"ui": MFLocalizedString(@"effect.hold-control", @"The label for the action that holds the Control (⌃) modifier key down while the mouse button is held down."),
+            @"tool": MFLocalizedString(@"effect.hold-control.hint", @""),
+            @"dict": @{
+              kMFActionDictKeyType: kMFActionDictTypeModifier,
+              kMFActionDictKeyModifierVariantModifierFlags: @(kCGEventFlagMaskControl),
+            }
+        },
+        @{
+            @"ui": MFLocalizedString(@"effect.hold-shift", @"The label for the action that holds the Shift (⇧) modifier key down while the mouse button is held down."),
+            @"tool": MFLocalizedString(@"effect.hold-shift.hint", @""),
+            @"dict": @{
+              kMFActionDictKeyType: kMFActionDictTypeModifier,
+              kMFActionDictKeyModifierVariantModifierFlags: @(kCGEventFlagMaskShift),
+            }
+        },
+        separatorEffectsTableEntry(),
+        @{
             @"ui": MFLocalizedString(@"effect.record-shortcut", @""),
             @"tool": MFLocalizedString(@"effect.record-shortcut.hint", @""),
             @"keyCaptureEntry": @YES

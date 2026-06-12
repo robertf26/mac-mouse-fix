@@ -23,21 +23,50 @@
 */
 #import "SymbolicHotKeys.h"
 #import <Carbon/Carbon.h>
+#import "GlobalEventTapThread.h"
+
+/// Forward declarations
+static void setModifierHeld(CGEventFlags modifierFlags, BOOL down);
 
 @implementation Actions
 
 + (void)executeActionArray:(NSArray *)actionArray phase:(MFActionPhase)phase {
     
     DDLogDebug(@"Executing action array: %@, phase: %@", actionArray, @(phase));
-    
-    if (phase == kMFActionPhaseEnd) {
-        return; /// TODO: Actually implement actions with different phases
-    }
-               
+
     for (NSDictionary *actionDict in actionArray) {
-        
+
         MFStringConstant actionType = actionDict[kMFActionDictKeyType];
-    
+
+        if ([actionType isEqualToString:kMFActionDictTypeModifier]) {
+
+            /// Hold a keyboard modifier (⌘ ⌥ ⌃ ⇧) down for as long as the button is held down.
+            ///     This is the one action type that handles the button-down and button-up phases separately:
+            ///     we press the modifier(s) on `kMFActionPhaseStart` and release them on `kMFActionPhaseEnd`.
+            ///     (`Buttons.swift` guarantees a matching End phase for every Start phase – see its `onRelease` handling.)
+            ///     For `kMFActionPhaseCombined` (which carries no separate release) we do a quick press-release so we never leave a key stuck down.
+
+            CGEventFlags flags = (CGEventFlags)((NSNumber *)actionDict[kMFActionDictKeyModifierVariantModifierFlags]).unsignedLongLongValue;
+
+            DDLogInfo(@"Modifier action: phase=%ld flags=%llu", (long)phase, (unsigned long long)flags);
+
+            if (phase == kMFActionPhaseStart) {
+                setModifierHeld(flags, true);
+            } else if (phase == kMFActionPhaseEnd) {
+                setModifierHeld(flags, false);
+            } else if (phase == kMFActionPhaseCombined) {
+                setModifierHeld(flags, true);
+                setModifierHeld(flags, false);
+            }
+
+            continue;
+        }
+
+        /// Every other action type is a 'oneshot' effect: it fires on the start (or combined) phase and does nothing on release.
+        if (phase == kMFActionPhaseEnd) {
+            continue; /// TODO: Implement separate button-down/button-up handling for the other action types, too.
+        }
+
         if ([actionType isEqualToString:kMFActionDictTypeSymbolicHotkey]) {
             
             MFSymbolicHotkey shk = ((NSNumber *)actionDict[kMFActionDictKeyGenericVariant]).intValue;
@@ -253,6 +282,68 @@ static void postKeyboardShortcut(CGKeyCode keyCode, CGSModifierFlags modifierFla
     CFRelease(keyDown);
     CFRelease(keyUp);
     CFRelease(modEvent);
+}
+
+#pragma mark - Modifier hold
+
+/// 'Hold a modifier' implementation.
+///     We hold a keyboard modifier (⌘ ⌥ ⌃ ⇧) down for as long as a mouse button is held, by intercepting keyboard events with an active event tap and OR-ing the held modifier flags into them.
+///
+///     Why intercept the events instead of just posting synthetic modifier-key events?
+///         A CGEvent-injected modifier key does NOT update the global modifier state that the WindowServer stamps onto subsequent *physical* keystrokes (verified on macOS 26, at both the session tap and the HID tap). So a synthetic 'Option down' would not combine with the user's typing. Modifying the passing key events directly is the reliable approach – it's what keyboard remappers do.
+///         (This is unlike `postKeyboardShortcut()`, which works by setting the flags *on the very key event it sends*, so it never depends on global modifier state.)
+
+/// The set of modifier flags we are currently holding down.
+///     Composes correctly across several buttons – e.g. releasing a button that holds ⌥ must not clear a ⌘ that another button is still holding.
+///     Written on the button-input thread, read on `GlobalEventTapThread`. A stale read is harmless, so we don't lock.
+static CGEventFlags _heldModifierFlags = 0;
+static CFMachPortRef _modifierHoldEventTap = NULL;
+
+static CGEventRef _Nullable modifierHoldEventTapCallback(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *userInfo) {
+
+    /// Re-enable the tap if the system disabled it (e.g. after a timeout under heavy load)
+    if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
+        if (_modifierHoldEventTap != NULL) {
+            CGEventTapEnable(_modifierHoldEventTap, true);
+        }
+        return event;
+    }
+
+    /// Add our held modifier flags to the event.
+    ///     E.g. while a button bound to 'Hold ⌘' is held down, a physical 'a' keypress becomes ⌘A.
+    CGEventFlags held = _heldModifierFlags;
+    if (held != 0) {
+        CGEventSetFlags(event, CGEventGetFlags(event) | held);
+    }
+    return event;
+}
+
+static void setModifierHeld(CGEventFlags modifierFlags, BOOL down) {
+
+    /// Update the set of held modifiers
+    CGEventFlags relevantMask = kCGEventFlagMaskCommand | kCGEventFlagMaskShift | kCGEventFlagMaskAlternate | kCGEventFlagMaskControl;
+    CGEventFlags change = modifierFlags & relevantMask;
+    if (down) _heldModifierFlags |= change;
+    else      _heldModifierFlags &= ~change;
+
+    /// Lazily create the keyboard event tap.
+    ///     We tap keyDown/keyUp/flagsChanged at the same location & placement as `ButtonInputReceiver` to avoid event-ordering issues, and run it on the `GlobalEventTapThread` like the other taps.
+    if (_modifierHoldEventTap == NULL) {
+        CGEventMask mask = CGEventMaskBit(kCGEventKeyDown) | CGEventMaskBit(kCGEventKeyUp) | CGEventMaskBit(kCGEventFlagsChanged);
+        _modifierHoldEventTap = [ModificationUtility createEventTapWithLocation: kCGHIDEventTap
+                                                                          mask: mask
+                                                                        option: kCGEventTapOptionDefault
+                                                                     placement: kCGHeadInsertEventTap
+                                                                      callback: modifierHoldEventTapCallback
+                                                                       runLoop: GlobalEventTapThread.runLoop];
+    }
+
+    /// Only run the tap while at least one modifier is held (no overhead otherwise)
+    if (_modifierHoldEventTap != NULL) {
+        CGEventTapEnable(_modifierHoldEventTap, _heldModifierFlags != 0);
+    }
+
+    DDLogInfo(@"setModifierHeld: flags=%llu down=%d heldNow=%llu tapEnabled=%d", (unsigned long long)modifierFlags, down, (unsigned long long)_heldModifierFlags, (int)(_heldModifierFlags != 0));
 }
 
 @end

@@ -5855,6 +5855,94 @@
         }
       }
     },
+    "effect.hold-command" : {
+      "comment" : "The label for the action that holds the Command (⌘) modifier key down while the mouse button is held down.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌘ Command"
+          }
+        }
+      }
+    },
+    "effect.hold-command.hint" : {
+      "comment" : "",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behaves like holding down the Command (⌘) key on your keyboard, for as long as the mouse button is held down."
+          }
+        }
+      }
+    },
+    "effect.hold-control" : {
+      "comment" : "The label for the action that holds the Control (⌃) modifier key down while the mouse button is held down.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌃ Control"
+          }
+        }
+      }
+    },
+    "effect.hold-control.hint" : {
+      "comment" : "",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behaves like holding down the Control (⌃) key on your keyboard, for as long as the mouse button is held down."
+          }
+        }
+      }
+    },
+    "effect.hold-option" : {
+      "comment" : "The label for the action that holds the Option (⌥) modifier key down while the mouse button is held down.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌥ Option"
+          }
+        }
+      }
+    },
+    "effect.hold-option.hint" : {
+      "comment" : "",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behaves like holding down the Option (⌥) key on your keyboard, for as long as the mouse button is held down."
+          }
+        }
+      }
+    },
+    "effect.hold-shift" : {
+      "comment" : "The label for the action that holds the Shift (⇧) modifier key down while the mouse button is held down.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⇧ Shift"
+          }
+        }
+      }
+    },
+    "effect.hold-shift.hint" : {
+      "comment" : "",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behaves like holding down the Shift (⇧) key on your keyboard, for as long as the mouse button is held down."
+          }
+        }
+      }
+    },
     "effect.launchpad" : {
       "comment" : "",
       "localizations" : {
